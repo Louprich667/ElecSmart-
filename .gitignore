@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.streamlit/
+.env
+venv/
+env/
+.idea/
+.vscode/
+*.log
+*.aux
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+*.json

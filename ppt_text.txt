@@ -1,0 +1,188 @@
+
+--- Slide 1 ---
+SOUTENANCE DE PROJET — 2026
+Élec
+Smart
+Le tableau de bord qui dit aux Belges quand lancer leurs appareils — au moment le plus propre du réseau.
+Données Elia en direct
+Prévision ARIMA 24 h
+Score écologique
+Lourich Youssef
+
+--- Slide 2 ---
+02
+ / 11
+LE CONSTAT
+1981
+année du compteur bi-horaire belge
+Vos heures creuses datent du 
+nucléaire
+.
+Pensé pour une production constante
+Le nucléaire tournait jour et nuit. On déplaçait la conso la nuit pour lisser cette base, pas pour être propre.
+Le tarif récompense l'heure, pas la source
+23 h reste « avantageux » même si l'électricité de cette nuit-là est majoritairement fossile.
+Un réseau qui n'existe plus
+Sortie du nucléaire, montée du renouvelable variable : la logique de 1981 est devenue contre-productive.
+
+--- Slide 3 ---
+03
+ / 11
+LA TENSION
+Le soleil ne suit pas 
+l'horloge
+.
+≈ 13 h
+pic de production solaire
+≈ 19 h
+pic de consommation du soir
+6 h
+de décalage entre les deux
+
+--- Slide 4 ---
+04
+ / 11
+LA SOLUTION
+ÉlecSmart
+Transforme la donnée brute du réseau en une décision simple : quand agir.
+LA SOLUTION
+Un copilote pour votre consommation.
+Lit le réseau belge en direct
+Production solaire, éolienne et charge totale, via l'API publique d'Elia, au quart d'heure.
+Prévoit les 24 prochaines heures
+Un modèle ARIMA estime la production à venir, créneau par créneau.
+Recommande le meilleur moment
+Un score écologique classe les heures et remonte le créneau optimal pour chaque appareil.
+
+--- Slide 5 ---
+05
+ / 11
+LA PROMESSE
+Une question. Une réponse.
+« À quelle heure je lance mon lave-linge aujourd'hui ? »
+1
+Je choisis mon appareil
+2
+ÉlecSmart lit le réseau + prévoit 24 h
+3
+Je reçois l'heure et le score
+Aucune expertise requise. L'utilisateur agit, c'est tout.
+RECOMMANDATION
+Lave-linge
+Sèche-linge
+Voiture élec.
+14:30
+créneau optimal — aujourd'hui
+92
+ / 100
+score écologique du créneau
+vs 23 h : 
++58 points
+
+--- Slide 6 ---
+06
+ / 11
+SOUS LE CAPOT · 01
+La donnée
+API OpenData Elia
+Le gestionnaire du réseau belge. Données officielles, publiques, rafraîchies au quart d'heure.
+Trois flux, en temps réel.
+Ce que l'app interroge à chaque rafraîchissement :
+Production solaire
+dataset ods087 · champ realtime
+2 480 MW
+Production éolienne
+dataset ods086 · champ realtime
+1 120 MW
+Charge totale du réseau
+dataset ods002 · champ totalload
+9 600 MW
+
+--- Slide 7 ---
+07
+ / 11
+SOUS LE CAPOT · 02
+Et si l'API tombe ? 
+Plan B.
+Une API publique peut être indisponible. ÉlecSmart bascule alors automatiquement, sans jamais planter.
+MODE LIVE
+L'API Elia répond
+Données réelles au quart d'heure  
+les valeurs mesurées du réseau belge
+Prévision recalculée en continu  
+le modèle se met à jour à chaque flux
+Score basé sur le mix réel  
+la recommandation reflète l'instant T
+MODE SIMULATION
+L'app ne plante jamais
+Données réalistes générées  
+courbes calquées sur des profils réels
+Démo possible hors-ligne  
+idéal pour une soutenance ou un test
+Bascule transparente  
+l'utilisateur n'a rien à faire
+
+--- Slide 8 ---
+08
+ / 11
+SOUS LE CAPOT · 03
+Prévoir. Scorer. 
+Recommander.
+01
+Prévision ARIMA
+À partir de l'historique récent, le modèle estime la production solaire et éolienne, créneau par créneau, sur 24 h.
+02
+Score maison
+Chaque créneau reçoit un score combinant la part de renouvelable et l'état de charge du réseau.
+03
+Heure optimale
+Les créneaux sont classés ; le meilleur est remonté à l'écran pour l'appareil choisi.
+LE SCORE, EN UNE LIGNE
+Score(h)
+  =  pondération( 
+part renouvelable
+  +  
+marge de charge réseau
+ )
+
+--- Slide 9 ---
+09
+ / 11
+LA DÉMO
+En conditions 
+réelles
+.
+ÉlecSmart — production & score sur 24 h
+14:30
+meilleur créneau
+92/100
+score écologique
++58 pts
+vs un lancement à 23 h
+~0,9 kg
+CO₂ évité par cycle*
+* estimation — à ajuster selon vos sources
+
+--- Slide 10 ---
+10
+ / 11
+LA PORTÉE
+≈ 30 %
+de la consommation d'un foyer est décalable sans aucune perte de confort.
+Un petit geste, multiplié.
+Soulage le réseau aux heures de pointe
+Déplacer le lave-linge et la recharge du soir vers midi écrête la demande quand le réseau est le plus tendu.
+Réduit l'empreinte carbone
+Consommer pendant le pic renouvelable, c'est mécaniquement moins de fossile mobilisé pour vous servir.
+Un effet d'échelle
+Le gain d'un foyer est minime ; multiplié sur des milliers de foyers, le déplacement de charge devient significatif.
+
+--- Slide 11 ---
+MERCI
+Consommer mieux, ce n'est pas consommer moins — 
+juste au bon moment.
+Constat
+Solution
+Données Elia
+ARIMA + score
+Vos questions  ·  Lourich Youssef  ·  
