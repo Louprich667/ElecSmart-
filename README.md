@@ -22,7 +22,9 @@ Ce projet a été développé dans le cadre d'un cursus de Master 1 en Informati
 2. **Nettoyage** pandas : fuseau horaire, doublons, valeurs manquantes, grille régulière de 15 min puis agrégation horaire, avec les tailles avant et après chaque étape.
 3. **Exploration** : charge sur une journée et sur une semaine, relation avec l'éolien et le solaire, score ÉlecSmart par heure.
 4. **Prévision** ARIMA(5,1,0) avec les dernières 24 h comme jeu de test (MAE et RMSE en MW).
-5. **Baseline** : régression linéaire scikit-learn (heure, jour, éolien et solaire), plus un modèle naïf « J-1 » et la prévision officielle d'Elia comme référence, ainsi qu'une validation glissante sur 7 jours.
+5. **Baseline** : régression linéaire scikit-learn (heure, jour, éolien et solaire prévus), plus un modèle naïf « J-1 » et la prévision officielle d'Elia comme référence.
+6. **Diagnostic et amélioration** : l'autocorrélation révèle des cycles de 24 h et 168 h que l'ARIMA(5,1,0) ne capte pas. On lui ajoute des termes de Fourier, sans changer son ordre.
+7. **Validation glissante** sur 7 jours, tous les modèles étant réentraînés à chaque jour.
 
 Les jeux *near-real-time* utilisés par le dashboard ne gardent qu'environ un jour de mesures. Le notebook utilise donc leurs équivalents historiques, avec les mêmes mesures : `ods001` (charge), `ods031` (éolien) et `ods209` (solaire).
 
@@ -35,11 +37,13 @@ Prévision de la charge à 24 h, erreurs en MW :
 | Modèle | MAE jour de test (lun. 23/11) | RMSE jour de test | MAE moyenne sur 7 jours |
 |---|---:|---:|---:|
 | ARIMA(5,1,0) (modèle du dashboard) | 1 968 | 2 278 | 1 230 |
-| Régression linéaire (heure, jour, éolien, solaire) | **732** | **821** | **419** |
+| **ARIMA(5,1,0) + termes de Fourier 24 h / 168 h** | **319** | 378 | **401** |
+| Régression linéaire (heure, jour, éolien, solaire) | 732 | 821 | 419 |
 | Naïf : même heure la veille | 1 246 | 1 462 | 490 |
-| Référence : prévision J-1 d'Elia | 335 | 374 | 229 |
+| Référence : prévision J-1 d'Elia | 335 | **374** | 229 |
 
-- Sans saisonnalité, l'ARIMA(5,1,0) prévoit une valeur presque constante au-delà de quelques heures. Une simple régression calendaire divise son erreur par environ 3.
+- Sans saisonnalité, l'ARIMA(5,1,0) prévoit une valeur presque constante au-delà de quelques heures et fait moins bien que le modèle naïf. Lui ajouter des termes de Fourier divise son erreur par 3.
+- Sur un seul jour de test, ARIMA + Fourier semble battre Elia, mais la validation sur 7 jours montre le contraire (401 contre 229 MW). Il se situe au niveau de la régression linéaire : Elia, qui utilise la météo, reste la référence.
 - Le score ÉlecSmart classe bien les heures entre elles (meilleur la nuit et vers midi, pire entre 17 h et 19 h), mais avec les seuils fixes 0,35 / 0,65, aucune heure de novembre n'est « Favorable ».
 
 ## Technologies utilisées
