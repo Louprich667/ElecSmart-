@@ -133,18 +133,21 @@ div[data-testid="metric-container"] {
 # ---------------------------------------------------------
 # 4. FONCTIONS DE RÉCUPÉRATION DE DONNÉES (FETCHING)
 # ---------------------------------------------------------
-def fetch_elia(dataset, limit=400):
+def fetch_elia(dataset, limit=400, extra_where=None):
     """
     Fonction chargée de contacter l'API OpenData d'Elia.
     Utilise un système de "Pagination" (offset) pour contourner la limite de 100 résultats par appel.
+    `extra_where` permet d'ajouter un filtre ODSQL (ex : ne garder que le total Belgique).
     """
     start = time.time() # Chronomètre pour calculer la latence
     url = f"{ELIA_API}/{dataset}/records"
-    
+
     # Sécurité : On interdit à l'API de nous renvoyer des prévisions à plus de 24h
     future = datetime.now(timezone.utc) + pd.Timedelta(hours=24)
     where_clause = f'datetime <= "{future.isoformat()}"'
-    
+    if extra_where:
+        where_clause += f" and {extra_where}"
+
     all_results = []
     
     try:
@@ -206,8 +209,13 @@ def fetch_all_data():
     """
     load_df, load_ok, load_ms = fetch_elia("ods002", 100)  # Consommation Globale
     wind_df, wind_ok, wind_ms = fetch_elia("ods086", 400)  # Éolien (400 car divisé par régions)
-    solar_df, solar_ok, solar_ms = fetch_elia("ods087", 400) # Solaire (400 car divisé par régions)
-    
+    # Solaire : ods087 a été arrêté par Elia (0 enregistrement) et remplacé par ods210.
+    # ods210 contient des lignes par province ET des lignes de total : on ne garde que le
+    # total Belgique pour ne pas compter la production plusieurs fois.
+    solar_df, solar_ok, solar_ms = fetch_elia("ods210", 400, 'region = "Belgium" and gridconnectiontype = "Total"')
+    if 'measured' in solar_df.columns:
+        solar_df = solar_df.rename(columns={'measured': 'realtime'}) # même nom de colonne qu'ods087
+
     # Imputation des données manquantes : 
     # Pour le futur, les colonnes "mesurées" (temps réel) sont vides. 
     # On comble donc ces "trous" (fillna) avec la colonne des "prévisions".
@@ -221,7 +229,7 @@ def fetch_all_data():
     api_status = {
         "Charge réseau (ods002)": {"ok": load_ok, "ms": load_ms, "rows": len(load_df)},
         "Éolien (ods086)": {"ok": wind_ok, "ms": wind_ms, "rows": len(wind_df)},
-        "Solaire (ods087)": {"ok": solar_ok, "ms": solar_ms, "rows": len(solar_df)},
+        "Solaire (ods210)": {"ok": solar_ok, "ms": solar_ms, "rows": len(solar_df)},
     }
     
     # Si la moindre API est HS, on écrase les DataFrames par les données simulées
@@ -263,6 +271,13 @@ def compute_score(load, wind, solar, load_max=LOAD_MAX_MW):
         return score, "Moyen", "#D97706", "🟡"
     else:
         return score, "Défavorable", "#DC2626", "🔴"
+
+def local_hour(ts):
+    """ Heure belge réelle (UTC+1 en hiver, UTC+2 en été) d'un horodatage UTC """
+    ts = pd.Timestamp(ts)
+    if ts.tzinfo is None:
+        ts = ts.tz_localize("UTC")
+    return ts.tz_convert("Europe/Brussels").hour
 
 def estimate_price(score):
     """ Transforme un score écologique en tarif estimé (Euro / kWh) """
@@ -463,7 +478,7 @@ if page == "Vue d'ensemble":
             
             # Appel à l'algorithme "Fenêtre glissante" pour trouver le moment parfait
             best_dt, _ = find_best_slot(hourly_scores, info['duration_h'])
-            best_hour = (best_dt.hour + 2) % 24 if best_dt else "--" # +2 pour le fuseau horaire belge (approx)
+            best_hour = local_hour(best_dt) if best_dt is not None else "--" # heure belge (gère été/hiver)
             
             st.write(f"Coût immédiat : **{cost_now:.2f} €**")
             st.caption(f"Idéal vers {best_hour}h ({cost_best:.2f} €)")
@@ -483,7 +498,10 @@ elif page == "Prévisions 24h":
         # Graphique des aires natif de Streamlit (Plus performant que Plotly)
         chart_data = hourly_scores[['datetime', 'score']].copy()
         chart_data.set_index('datetime', inplace=True)
-        chart_data.index = chart_data.index + pd.Timedelta(hours=2) # Heure belge approximative
+        idx = pd.DatetimeIndex(chart_data.index)
+        if idx.tz is None:
+            idx = idx.tz_localize("UTC")
+        chart_data.index = idx.tz_convert("Europe/Brussels").tz_localize(None) # Heure belge (été/hiver)
         
         st.area_chart(chart_data['score'], color="#059669")
         st.caption("Plus le score est proche de 1, plus la période est favorable (prix bas, énergie verte).")
@@ -501,7 +519,7 @@ elif page == "Prévisions 24h":
             saving = info['kwh'] * (estimate_price(worst_avg) - best_price_slot) # Calcul du gain en Euros
             
             if best_dt is not None:
-                h = (best_dt.hour + 2) % 24
+                h = local_hour(best_dt)
                 end_h = (h + int(np.ceil(info['duration_h']))) % 24
                 recs.append({
                     "Appareil": name, 
