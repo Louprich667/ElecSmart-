@@ -1,0 +1,23 @@
+# Versions testées (Python 3.12.10, Windows 11) le 24/11/2026
+
+# Données et calcul
+pandas==3.0.2
+numpy==2.5.3
+requests==2.32.4
+
+# Modélisation
+statsmodels==0.14.6
+scikit-learn==1.8.0
+
+# Graphiques
+matplotlib==3.10.8
+plotly==6.6.0
+
+# Dashboard
+streamlit==1.56.0
+
+# Notebook (exécution avec nbconvert)
+jupyter==1.1.1
+nbconvert==7.17.2
+nbformat==5.11.1
+ipykernel==7.4.0
